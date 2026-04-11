@@ -135,7 +135,7 @@ async def confirm_payment_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cancel_order_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    order_id = int(query.data.split(":")[1])
+    order_id = int(query.data.split(":")[1])  # works for both cancel_order:X
     import psycopg2; from psycopg2.extras import RealDictCursor
     conn = psycopg2.connect(os.getenv("DATABASE_URL"), cursor_factory=RealDictCursor)
     cur = conn.cursor()
@@ -572,7 +572,7 @@ def build_dashboard_app(buyer_bot: Bot) -> Application:
     app.add_handler(CallbackQueryHandler(menu_ai, pattern="^menu_ai$"))
     app.add_handler(CallbackQueryHandler(toggle_ai, pattern="^toggle_ai$"))
     app.add_handler(CallbackQueryHandler(confirm_payment_cb, pattern="^confirm:"))
-    app.add_handler(CallbackQueryHandler(cancel_order_cb, pattern="^cancel:"))
+    app.add_handler(CallbackQueryHandler(cancel_order_cb, pattern="^cancel_order:"))
     app.add_handler(CallbackQueryHandler(mark_delivered_cb, pattern="^mark_delivered:"))
     app.add_handler(CallbackQueryHandler(menu_back, pattern="^menu_back$"))
     app.add_handler(MessageHandler(filters.ALL & ~filters.COMMAND, handle_relay_reply))
