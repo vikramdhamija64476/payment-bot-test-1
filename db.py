@@ -118,8 +118,8 @@ def upsert_seller(seller_id: int, business_name: str = None):
     conn = get_conn()
     cur = conn.cursor()
     cur.execute("""
-        INSERT INTO pay_sellers (seller_id, business_name)
-        VALUES (%s, %s)
+        INSERT INTO pay_sellers (seller_id, business_name, ai_enabled)
+        VALUES (%s, %s, TRUE)
         ON CONFLICT (seller_id) DO UPDATE SET business_name = COALESCE(%s, pay_sellers.business_name)
     """, (seller_id, business_name, business_name))
     conn.commit(); cur.close(); conn.close()
@@ -263,15 +263,32 @@ def claim_stock(plan_id: int, order_id: int) -> str | None:
 # BUYERS
 # ─────────────────────────────────────────────
 
-def upsert_buyer(buyer_id: int, username: str = None):
+def upsert_buyer(buyer_id: int, username: str = None) -> bool:
+    """Returns True if this is a new buyer, False if already existed."""
     conn = get_conn()
     cur = conn.cursor()
+    cur.execute("SELECT buyer_id FROM pay_buyers WHERE buyer_id = %s", (buyer_id,))
+    exists = cur.fetchone()
     cur.execute("""
         INSERT INTO pay_buyers (buyer_id, username)
         VALUES (%s, %s)
         ON CONFLICT (buyer_id) DO UPDATE SET username = COALESCE(%s, pay_buyers.username)
     """, (buyer_id, username, username))
     conn.commit(); cur.close(); conn.close()
+    return not exists  # True = new buyer
+
+def set_usdt_expected(order_id: int, amount: float):
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("UPDATE pay_orders SET usdt_expected = %s WHERE order_id = %s", (amount, order_id))
+    conn.commit(); cur.close(); conn.close()
+
+def get_product_id_from_plan(plan_id: int) -> int:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("SELECT product_id FROM pay_plans WHERE plan_id = %s", (plan_id,))
+    row = cur.fetchone(); cur.close(); conn.close()
+    return row['product_id'] if row else 0
 
 
 # ─────────────────────────────────────────────
